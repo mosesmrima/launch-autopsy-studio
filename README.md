@@ -16,7 +16,7 @@ The app avoids paid-only endpoints such as `/defi/token_security`. It uses Stand
 - `GET /defi/token_overview`
 - `GET /defi/v3/token/market-data`
 - `GET /defi/v3/token/trade-data/single`
-- `GET /holder/v1/distribution`
+- `GET /defi/v3/token/holder`
 - `GET /defi/v2/tokens/top_traders`
 - `GET /defi/v3/token/txs`
 
@@ -56,6 +56,8 @@ npm run qualify
 ```
 
 The script makes useful, rate-limited calls across the same Standard/free endpoint set and prints a JSON receipt with call count, chain, timestamp, and endpoint issues.
+
+Latest local qualification receipt: [`docs/qualification-receipt.json`](docs/qualification-receipt.json)
 
 ## Submission notes
 

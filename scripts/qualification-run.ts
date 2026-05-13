@@ -10,6 +10,7 @@ if (!apiKey) {
 
 const birdeyeApiKey = apiKey;
 let calls = 0;
+let successfulCalls = 0;
 const seenAddresses = new Set<string>();
 const issues: string[] = [];
 let lastCallAt = 0;
@@ -20,29 +21,38 @@ function wait(ms: number) {
 
 async function throttle() {
   const elapsed = Date.now() - lastCallAt;
-  if (elapsed < 1050) await wait(1050 - elapsed);
+  if (elapsed < 1500) await wait(1500 - elapsed);
   lastCallAt = Date.now();
 }
 
 async function get(path: string, params: Record<string, string | number | boolean | undefined> = {}) {
-  await throttle();
-  const url = new URL(path, BASE_URL);
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined) url.searchParams.set(key, String(value));
-  }
-  calls += 1;
-  const response = await fetch(url, {
-    headers: {
-      accept: 'application/json',
-      'X-API-KEY': birdeyeApiKey,
-      'x-chain': chain
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    await throttle();
+    const url = new URL(path, BASE_URL);
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined) url.searchParams.set(key, String(value));
     }
-  });
-  if (!response.ok) {
-    issues.push(`${path} returned ${response.status}`);
-    return null;
+    calls += 1;
+    const response = await fetch(url, {
+      headers: {
+        accept: 'application/json',
+        'X-API-KEY': birdeyeApiKey,
+        'x-chain': chain
+      }
+    });
+    if (response.status === 429 && attempt < 3) {
+      issues.push(`${path} returned 429; retrying`);
+      await wait(4000);
+      continue;
+    }
+    if (!response.ok) {
+      issues.push(`${path} returned ${response.status}`);
+      return null;
+    }
+    successfulCalls += 1;
+    return response.json();
   }
-  return response.json();
+  return null;
 }
 
 function candidates(payload: unknown): Record<string, unknown>[] {
@@ -70,17 +80,17 @@ collectAddresses(await get('/defi/v2/tokens/new_listing', { limit: 10, meme_plat
 collectAddresses(await get('/defi/v3/token/meme/list', { sort_by: 'progress_percent', sort_type: 'desc', source: 'all', offset: 0, limit: 10 }));
 
 for (const address of [...seenAddresses]) {
-  if (calls >= targetCalls) break;
+  if (successfulCalls >= targetCalls) break;
   await get('/defi/token_overview', { address, frames: '1h,4h,24h' });
-  if (calls >= targetCalls) break;
+  if (successfulCalls >= targetCalls) break;
   await get('/defi/v3/token/market-data', { address });
-  if (calls >= targetCalls) break;
+  if (successfulCalls >= targetCalls) break;
   await get('/defi/v3/token/trade-data/single', { address, frames: '1m,5m,30m,1h,4h,24h' });
-  if (calls >= targetCalls) break;
+  if (successfulCalls >= targetCalls) break;
   if (chain === 'solana') {
-    await get('/holder/v1/distribution', { token_address: address, address_type: 'wallet', mode: 'top', top_n: 10, include_list: false });
+    await get('/defi/v3/token/holder', { address, offset: 0, limit: 10 });
   }
-  if (calls >= targetCalls) break;
+  if (successfulCalls >= targetCalls) break;
   await get('/defi/v2/tokens/top_traders', {
     address,
     time_frame: '24h',
@@ -89,14 +99,15 @@ for (const address of [...seenAddresses]) {
     offset: 0,
     limit: 5
   });
-  if (calls >= targetCalls) break;
+  if (successfulCalls >= targetCalls) break;
   await get('/defi/v3/token/txs', { address, offset: 0, limit: 8, tx_type: 'swap' });
 }
 
 console.log(JSON.stringify({
   completedAt: new Date().toISOString(),
   chain,
-  calls,
+  attemptedCalls: calls,
+  successfulCalls,
   uniqueAddresses: seenAddresses.size,
   endpointSet: [
     '/utils/v1/credits',
@@ -105,15 +116,15 @@ console.log(JSON.stringify({
     '/defi/token_overview',
     '/defi/v3/token/market-data',
     '/defi/v3/token/trade-data/single',
-    '/holder/v1/distribution',
+    '/defi/v3/token/holder',
     '/defi/v2/tokens/top_traders',
     '/defi/v3/token/txs'
   ],
   issues
 }, null, 2));
 
-if (calls < targetCalls) {
-  console.error(`Only completed ${calls} calls; target was ${targetCalls}.`);
+if (successfulCalls < targetCalls) {
+  console.error(`Only completed ${successfulCalls} successful calls; target was ${targetCalls}.`);
   process.exit(1);
 }
 

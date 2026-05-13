@@ -9,7 +9,7 @@ const ENDPOINTS = [
   '/defi/token_overview',
   '/defi/v3/token/market-data',
   '/defi/v3/token/trade-data/single',
-  '/holder/v1/distribution',
+  '/defi/v3/token/holder',
   '/defi/v2/tokens/top_traders',
   '/defi/v3/token/txs'
 ];
@@ -61,7 +61,7 @@ function makeClient(apiKey: string, chain: ChainId): BirdeyeClient {
             }
           });
 
-          await sleep(1050);
+          await sleep(1250);
 
           if (!response.ok) {
             client.issues.push(`${path} returned ${response.status}`);
@@ -76,7 +76,7 @@ function makeClient(apiKey: string, chain: ChainId): BirdeyeClient {
           }
           return payload;
         } catch (error) {
-          await sleep(1050);
+          await sleep(1250);
           client.issues.push(`${path}: ${error instanceof Error ? error.message : 'network error'}`);
           return null;
         }
@@ -435,7 +435,7 @@ export async function buildAutopsy(chain: ChainId = 'solana', limit = 6): Promis
     const market = await client.get('/defi/v3/token/market-data', { address: source.address });
     const trade = await client.get('/defi/v3/token/trade-data/single', { address: source.address, frames: '1m,5m,30m,1h,4h,24h' });
     const holder = chain === 'solana'
-      ? await client.get('/holder/v1/distribution', { token_address: source.address, address_type: 'wallet', mode: 'top', top_n: 10, include_list: false })
+      ? await client.get('/defi/v3/token/holder', { address: source.address, offset: 0, limit: 10 })
       : null;
     const traders = await client.get('/defi/v2/tokens/top_traders', {
       address: source.address,

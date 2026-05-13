@@ -28,7 +28,7 @@ export const mockAutopsy: AutopsyResponse = {
     '/defi/token_overview',
     '/defi/v3/token/market-data',
     '/defi/v3/token/trade-data/single',
-    '/holder/v1/distribution',
+    '/defi/v3/token/holder',
     '/defi/v2/tokens/top_traders',
     '/defi/v3/token/txs'
   ],
