@@ -60,6 +60,7 @@ The script makes useful, rate-limited calls across the same Standard/free endpoi
 ## Submission notes
 
 - Project name: Launch Autopsy Studio
+- Demo URL: https://mosesmrima.github.io/launch-autopsy-studio/
 - Short description: A Birdeye-powered launch triage app that turns new and meme-token API data into actionable autopsy dossiers.
 - GitHub link: https://github.com/mosesmrima/launch-autopsy-studio
 - X post: tag `@birdeye_data` and include `#BirdeyeAPI`.
