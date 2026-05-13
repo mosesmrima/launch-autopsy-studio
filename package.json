@@ -1,0 +1,31 @@
+{
+  "name": "launch-autopsy-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "sh -c 'if [ -f .env.local ]; then set -a; . ./.env.local; set +a; fi; tsx watch server/index.ts'",
+    "dev:web": "vite --host 0.0.0.0",
+    "build": "tsc && vite build",
+    "preview": "npm run build && NODE_ENV=production tsx server/index.ts",
+    "qualify": "tsx scripts/qualification-run.ts"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^5.0.4",
+    "concurrently": "^9.2.1",
+    "express": "^5.1.0",
+    "lucide-react": "^0.548.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "vite": "^7.1.9"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/node": "^24.7.2",
+    "@types/react": "^19.1.14",
+    "@types/react-dom": "^19.1.9",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}
